@@ -2,5 +2,5 @@
 // GOOGLE_CLIENT_ID는 공개 값이라 프런트엔드에 둬도 됩니다.
 window.AI_OFFICE_CONFIG = {
   RELAY_URL: "https://REPLACE-WITH-RENDER-URL.onrender.com",
-  GOOGLE_CLIENT_ID: "REPLACE-WITH-GOOGLE-CLIENT-ID.apps.googleusercontent.com",
+  GOOGLE_CLIENT_ID: "140934847565-ctdf4d9j93h7oi335s08fckbroef3euj.apps.googleusercontent.com",
 };
