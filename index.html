@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 비서실</title>
-<link rel="stylesheet" href="style.css?v=20261213d">
+<link rel="stylesheet" href="style.css?v=20261213e">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="config.js?v=20261213d"></script>
+<script src="config.js?v=20261213e"></script>
 </head>
 <body>
 
@@ -23,6 +23,30 @@
     <span id="who"></span>
     <button id="logout" type="button">로그아웃</button>
   </header>
+
+  <section id="briefing" aria-label="아침 브리핑">
+    <button type="button" id="briefing-toggle" aria-expanded="true">
+      <span>☀️ 아침 브리핑</span><span id="briefing-arrow">▾</span>
+    </button>
+    <div id="briefing-grid">
+      <div class="brief-cell">
+        <h2>🗓️ 오늘 일정·할 일</h2>
+        <div class="brief-body" id="brief-today"></div>
+      </div>
+      <div class="brief-cell">
+        <h2>✅ 새 결정</h2>
+        <div class="brief-body" id="brief-decisions"></div>
+      </div>
+      <div class="brief-cell">
+        <h2>💬 진행 중 회의·대기</h2>
+        <div class="brief-body" id="brief-active"></div>
+      </div>
+      <div class="brief-cell">
+        <h2>📝 어제 요약</h2>
+        <div class="brief-body" id="brief-yesterday"></div>
+      </div>
+    </div>
+  </section>
 
   <section id="controls">
     <div class="row" id="participant-row" aria-label="참가 비서 선택">
@@ -83,6 +107,6 @@
   </form>
 </div>
 
-<script src="app.js?v=20261213d"></script>
+<script src="app.js?v=20261213e"></script>
 </body>
 </html>
