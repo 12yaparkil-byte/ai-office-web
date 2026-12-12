@@ -38,15 +38,21 @@
       <button type="button" class="mode one-on-one" data-agent="pickle">피클 1:1</button>
       <button type="button" class="mode one-on-one" data-agent="rok">록비서 1:1</button>
     </div>
+    <div class="row" id="discussion-row" aria-label="회의 방식">
+      <span class="label">토론</span>
+      <button type="button" class="discuss on" data-discuss="free">자유 토론</button>
+      <button type="button" class="discuss" data-discuss="round">순서제</button>
+    </div>
     <div class="row" id="turn-row" aria-label="회의 턴 수">
-      <span class="label">턴</span>
-      <button type="button" class="pill" data-turns="4">4턴</button>
-      <button type="button" class="pill" data-turns="6">6턴</button>
-      <button type="button" class="pill on" data-turns="8">8턴</button>
-      <button type="button" class="pill" data-turns="12">12턴</button>
-      <button type="button" class="pill" data-turns="20">20턴</button>
-      <button type="button" class="pill" data-turns="30">30턴</button>
-      <button type="button" id="extend-btn" hidden>+4턴 연장</button>
+      <span class="label">상한</span>
+      <button type="button" class="pill" data-turns="4">4</button>
+      <button type="button" class="pill" data-turns="6">6</button>
+      <button type="button" class="pill" data-turns="8">8</button>
+      <button type="button" class="pill on" data-turns="12">12</button>
+      <button type="button" class="pill" data-turns="20">20</button>
+      <button type="button" class="pill" data-turns="30">30</button>
+      <button type="button" id="extend-btn" hidden>+4 연장</button>
+      <button type="button" id="end-btn" hidden>회의 종료</button>
     </div>
   </section>
 

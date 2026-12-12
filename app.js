@@ -7,7 +7,8 @@ const AVATARS = { web: "👑", muse: "🟣", pickle: "🟢", rok: "🔵" };
 let sessionToken = sessionStorage.getItem("ai-office-session") || "";
 let mode = "meeting";           // "meeting" | "one-on-one"
 let oneOnOneTarget = null;
-let meetingTurns = Number(sessionStorage.getItem("ai-office-turns") || 8);
+let meetingTurns = Number(sessionStorage.getItem("ai-office-turns") || 12);
+let discussionMode = sessionStorage.getItem("ai-office-discuss") || "free"; // "free" | "round"
 let activeMeetingId = null;
 let pollTimer = null;
 
@@ -66,6 +67,8 @@ async function onGoogleCredential(response) {
 window.addEventListener("load", () => {
   $$(".pill").forEach((p) =>
     p.classList.toggle("on", Number(p.dataset.turns) === meetingTurns));
+  $$(".discuss").forEach((b) =>
+    b.classList.toggle("on", b.dataset.discuss === discussionMode));
   if (sessionToken) { showRoom(""); return; }
   const init = () => {
     if (!window.google?.accounts?.id) { setTimeout(init, 300); return; }
@@ -90,6 +93,7 @@ $("#mode-meeting").addEventListener("click", () => {
   mode = "meeting"; oneOnOneTarget = null;
   $$(".mode").forEach((b) => b.classList.toggle("on", b.id === "mode-meeting"));
   $("#turn-row").style.display = "";
+  $("#discussion-row").style.display = "";
 });
 
 $$(".one-on-one").forEach((btn) =>
@@ -97,6 +101,7 @@ $$(".one-on-one").forEach((btn) =>
     mode = "one-on-one"; oneOnOneTarget = btn.dataset.agent;
     $$(".mode").forEach((b) => b.classList.toggle("on", b === btn));
     $("#turn-row").style.display = "none";
+    $("#discussion-row").style.display = "none";
   }));
 
 $$(".pill").forEach((btn) =>
@@ -105,6 +110,24 @@ $$(".pill").forEach((btn) =>
     sessionStorage.setItem("ai-office-turns", meetingTurns);
     $$(".pill").forEach((p) => p.classList.toggle("on", p === btn));
   }));
+
+$$(".discuss").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    discussionMode = btn.dataset.discuss;
+    sessionStorage.setItem("ai-office-discuss", discussionMode);
+    $$(".discuss").forEach((b) => b.classList.toggle("on", b === btn));
+  }));
+
+$("#end-btn").addEventListener("click", async () => {
+  if (!activeMeetingId) return;
+  try {
+    await api("/api/chat/end", {
+      method: "POST",
+      body: JSON.stringify({ meeting_id: activeMeetingId }),
+    });
+    refreshFeed();
+  } catch (err) { setStatus(err.message); }
+});
 
 $("#extend-btn").addEventListener("click", async () => {
   if (!activeMeetingId) return;
@@ -133,6 +156,8 @@ function renderFeed(data) {
   for (const item of data.items) {
     if (item.source === "web") {
       feed.appendChild(bubble("web", item.message, item));
+    } else if (item.passed) {
+      feed.appendChild(passBadge(item.source));
     } else if (item.reply) {
       feed.appendChild(bubble(item.source, item.reply, item));
     } else if (item.status === "pending") {
@@ -143,10 +168,19 @@ function renderFeed(data) {
   const active = data.active_meetings || [];
   activeMeetingId = active.length ? active[active.length - 1].meeting_id : null;
   $("#extend-btn").hidden = !activeMeetingId;
+  $("#end-btn").hidden = !activeMeetingId;
   if (active.length) {
     const m = active[active.length - 1];
     const names = m.participants.map((p) => NAMES[p]).join(" · ");
-    setStatus(`🤝 회의 진행 중 (${names}, 최대 ${m.meeting_turns}턴) — 다음 답변을 기다려요`);
+    if (m.mode === "free") {
+      const queue = (m.claim_queue || []).map((p) => `✋ ${NAMES[p]}`).join(" → ");
+      const mentioned = (m.mentioned || []).map((p) => `@${NAMES[p]}`).join(" ");
+      let state = queue ? `발언 큐: ${queue}` :
+        (mentioned ? `${mentioned} 지목 대기 중` : "손들기 대기 중");
+      setStatus(`💬 자유 토론 (${names}, 발언 ${m.speech_count || 0}/${m.meeting_turns}) — ${state}`);
+    } else {
+      setStatus(`🤝 순서제 회의 (${names}, 최대 ${m.meeting_turns}턴) — 다음 답변을 기다려요`);
+    }
   } else {
     setStatus("");
   }
@@ -169,15 +203,30 @@ function bubble(source, text, item, pending = false) {
   if (item.turn_index && item.meeting_turns > 1) {
     const badge = document.createElement("span");
     badge.className = "badge";
-    badge.textContent = `회의 ${item.turn_index}/${item.meeting_turns}`;
+    badge.textContent = item.mode === "free"
+      ? `발언 ${item.turn_index}/${item.meeting_turns}`
+      : `회의 ${item.turn_index}/${item.meeting_turns}`;
     meta.appendChild(badge);
   }
   const body = document.createElement("div");
   body.className = "bubble" + (pending ? " pending" : "");
-  body.textContent = text;
+  body.innerHTML = highlightMentions(text);
   inner.append(meta, body);
   wrap.appendChild(inner);
   return wrap;
+}
+
+function passBadge(source) {
+  const wrap = document.createElement("div");
+  wrap.className = "pass-line";
+  wrap.textContent = `${NAMES[source]} 패스`;
+  return wrap;
+}
+
+function highlightMentions(text) {
+  const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return esc.replace(/@(뮤즈|피클|록비서|muse|pickle|rok)\b/gi,
+    '<mark class="mention">@$1</mark>');
 }
 
 async function refreshFeed() {
@@ -203,7 +252,9 @@ $("#composer").addEventListener("submit", async (event) => {
   } else {
     const participants = selectedParticipants();
     if (!participants.length) { setStatus("참가 비서를 한 명 이상 선택하세요."); return; }
-    payload = { message, participants, meeting_turns: meetingTurns, target: null };
+    payload = { message, participants, mode: discussionMode,
+                meeting_turns: meetingTurns, target: null,
+                meeting_id: activeMeetingId };
   }
 
   input.value = "";

@@ -86,3 +86,17 @@ button.mode.on, button.pill.on { background: #1c1e21; color: #fff; border-color:
   header h1 { font-size: 16px; }
   #who { display: none; }
 }
+
+button.discuss, #end-btn {
+  border: 1px solid #ccd0d5; background: #fff; border-radius: 999px;
+  padding: 5px 12px; font-size: 13px; cursor: pointer;
+}
+button.discuss.on { background: #1c1e21; color: #fff; border-color: #1c1e21; }
+#end-btn { background: #fde8e8; border-color: #e6a3a3; }
+.pass-line {
+  text-align: center; font-size: 12px; color: #8a8d91; margin: 4px 0;
+}
+mark.mention {
+  background: rgba(254, 229, 0, .55); border-radius: 4px; padding: 0 3px;
+  font-weight: 600;
+}
