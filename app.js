@@ -396,7 +396,9 @@ $("#briefing-toggle").addEventListener("click", () => {
   sessionStorage.setItem("ai-office-briefing-collapsed", collapsed ? "1" : "");
 });
 
-if (sessionStorage.getItem("ai-office-briefing-collapsed")) {
+// 모바일은 기본 접힘(대화부터 보이게), 사용자가 펼친 적 있으면 그 선택 유지
+const briefingPref = sessionStorage.getItem("ai-office-briefing-collapsed");
+if (briefingPref === "1" || (briefingPref === null && window.matchMedia("(max-width: 640px)").matches)) {
   $("#briefing-grid").hidden = true;
   $("#briefing-toggle").setAttribute("aria-expanded", "false");
   $("#briefing-arrow").textContent = "▸";
