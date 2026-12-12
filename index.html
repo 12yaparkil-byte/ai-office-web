@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 비서실</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261213d">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="config.js?v=20261213c"></script>
+<script src="config.js?v=20261213d"></script>
 </head>
 <body>
 
@@ -66,6 +66,12 @@
       <button type="button" id="extend-btn" hidden>+4 연장</button>
       <button type="button" id="end-btn" hidden>회의 종료</button>
     </div>
+    <div class="row" id="record-row" aria-label="대화 기록">
+      <span class="label">기록</span>
+      <button type="button" id="save-btn" class="tool">💾 대화 저장</button>
+      <button type="button" id="summarize-btn" class="tool">📝 요약하기</button>
+      <button type="button" id="clear-btn" class="tool danger">🧹 화면 비우기</button>
+    </div>
   </section>
 
   <main id="feed" aria-live="polite"></main>
@@ -77,6 +83,6 @@
   </form>
 </div>
 
-<script src="app.js?v=20261213c"></script>
+<script src="app.js?v=20261213d"></script>
 </body>
 </html>

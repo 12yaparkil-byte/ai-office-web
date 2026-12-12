@@ -11,6 +11,7 @@ let meetingTurns = Number(sessionStorage.getItem("ai-office-turns") || 12);
 let discussionMode = sessionStorage.getItem("ai-office-discuss") || "free"; // "free" | "round"
 let activeMeetingId = null;
 let pollTimer = null;
+let lastItems = [];             // 대화 저장용 최근 피드
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -25,7 +26,10 @@ async function api(path, options = {}) {
     },
   });
   if (resp.status === 401) { logout(); throw new Error("세션 만료"); }
-  if (!resp.ok) throw new Error(`요청 실패 (${resp.status})`);
+  if (!resp.ok) {
+    const data = await resp.json().catch(() => ({}));
+    throw new Error(data.detail || `요청 실패 (${resp.status})`);
+  }
   return resp.json();
 }
 
@@ -149,12 +153,15 @@ function selectedParticipants() {
 function setStatus(text) { $("#status-line").textContent = text; }
 
 function renderFeed(data) {
+  lastItems = data.items || [];
   const feed = $("#feed");
   const nearBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120;
   feed.innerHTML = "";
 
   for (const item of data.items) {
-    if (item.source === "web") {
+    if (item.kind === "summary") {
+      feed.appendChild(summaryCard(item));
+    } else if (item.source === "web") {
       feed.appendChild(bubble("web", item.message, item));
     } else if (item.passed) {
       feed.appendChild(passBadge(item.source));
@@ -273,4 +280,101 @@ $("#input").addEventListener("keydown", (event) => {
     event.preventDefault();
     $("#composer").requestSubmit();
   }
+});
+
+// ------------------------------------------------------------------ 기록 (저장·요약·비우기)
+
+function fmtTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+         `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function stamp() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}` +
+         `-${pad(d.getHours())}${pad(d.getMinutes())}`;
+}
+
+function downloadMarkdown(filename, text) {
+  const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function conversationMarkdown(items) {
+  const lines = [`# AI 비서실 대화 기록`, ``, `저장 시각: ${fmtTime(new Date().toISOString())}`, ``];
+  for (const item of items) {
+    if (item.kind === "summary") {
+      if (item.reply) lines.push(`## 📝 대화 요약 (${fmtTime(item.replied_at)})`, ``, item.reply, ``);
+    } else if (item.source === "web") {
+      lines.push(`**👑 대표님** (${fmtTime(item.created_at)})`, ``, item.message, ``);
+    } else if (item.passed) {
+      lines.push(`> ${NAMES[item.source]} 패스`, ``);
+    } else if (item.reply) {
+      lines.push(`**${AVATARS[item.source]} ${NAMES[item.source]}** (${fmtTime(item.replied_at)})`,
+                 ``, item.reply, ``);
+    }
+  }
+  return lines.join("\n");
+}
+
+function summaryCard(item) {
+  const card = document.createElement("div");
+  card.className = "summary-card";
+  const title = document.createElement("div");
+  title.className = "summary-title";
+  title.textContent = item.reply
+    ? `📝 대화 요약 · ${fmtTime(item.replied_at)}`
+    : "📝 요약 준비 중… 뮤즈가 정리하고 있어요";
+  card.appendChild(title);
+  if (item.reply) {
+    const body = document.createElement("div");
+    body.className = "summary-body";
+    body.textContent = item.reply;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tool";
+    btn.textContent = "요약 파일 다운로드";
+    btn.addEventListener("click", () =>
+      downloadMarkdown(`ai-office-summary-${stamp()}.md`,
+        `# AI 비서실 대화 요약\n\n${item.reply}\n`));
+    card.append(body, btn);
+  }
+  return card;
+}
+
+$("#save-btn").addEventListener("click", () => {
+  if (!lastItems.length) { setStatus("저장할 대화가 없습니다."); return; }
+  downloadMarkdown(`ai-office-${stamp()}.md`, conversationMarkdown(lastItems));
+  setStatus("대화를 마크다운 파일로 저장했어요.");
+});
+
+$("#summarize-btn").addEventListener("click", async () => {
+  try {
+    const data = await api("/api/chat/summarize", { method: "POST", body: "{}" });
+    setStatus(data.duplicate
+      ? "이미 요약을 준비 중이에요."
+      : "뮤즈에게 요약을 요청했어요. 잠시만 기다려주세요.");
+    refreshFeed();
+  } catch (err) { setStatus(err.message); }
+});
+
+$("#clear-btn").addEventListener("click", async () => {
+  if (!confirm("화면을 비울까요? 대화 기록이 서버에서 삭제됩니다.\n필요하면 먼저 '대화 저장'으로 내려받으세요.")) return;
+  try {
+    await api("/api/chat/clear", { method: "POST", body: "{}" });
+    lastItems = [];
+    await refreshFeed();
+    setStatus("화면을 비웠어요.");
+  } catch (err) { setStatus(err.message); }
 });
