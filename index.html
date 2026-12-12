@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 비서실</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="config.js"></script>
+</head>
+<body>
+
+<div id="login-gate">
+  <h1>🏢 AI 비서실</h1>
+  <p>대표님과 뮤즈 · 피클 · 록비서가 모이는 방입니다.</p>
+  <div id="google-btn"></div>
+  <p id="login-error" class="error"></p>
+</div>
+
+<div id="room" hidden>
+  <header>
+    <h1>🏢 AI 비서실</h1>
+    <span id="who"></span>
+    <button id="logout" type="button">로그아웃</button>
+  </header>
+
+  <section id="controls">
+    <div class="row" id="participant-row" aria-label="참가 비서 선택">
+      <span class="label">참가</span>
+      <button type="button" class="toggle muse on" data-agent="muse">뮤즈</button>
+      <button type="button" class="toggle pickle on" data-agent="pickle">피클</button>
+      <button type="button" class="toggle rok on" data-agent="rok">록비서</button>
+    </div>
+    <div class="row" aria-label="대화 방식">
+      <span class="label">방식</span>
+      <button type="button" id="mode-meeting" class="mode on">🤝 전체 회의</button>
+      <button type="button" class="mode one-on-one" data-agent="muse">뮤즈 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="pickle">피클 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="rok">록비서 1:1</button>
+    </div>
+    <div class="row" id="turn-row" aria-label="회의 턴 수">
+      <span class="label">턴</span>
+      <button type="button" class="pill" data-turns="4">4턴</button>
+      <button type="button" class="pill" data-turns="6">6턴</button>
+      <button type="button" class="pill on" data-turns="8">8턴</button>
+      <button type="button" class="pill" data-turns="12">12턴</button>
+      <button type="button" class="pill" data-turns="20">20턴</button>
+      <button type="button" class="pill" data-turns="30">30턴</button>
+      <button type="button" id="extend-btn" hidden>+4턴 연장</button>
+    </div>
+  </section>
+
+  <main id="feed" aria-live="polite"></main>
+  <p id="status-line"></p>
+
+  <form id="composer">
+    <textarea id="input" rows="2" placeholder="지시를 입력하세요. 회의 중에도 끼어들 수 있습니다."></textarea>
+    <button type="submit" id="send-btn">보내기</button>
+  </form>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
