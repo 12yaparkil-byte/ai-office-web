@@ -155,12 +155,15 @@ function setStatus(text) { $("#status-line").textContent = text; }
 function renderFeed(data) {
   lastItems = data.items || [];
   renderBriefing(data);
+  renderConclusion(data);
   const feed = $("#feed");
   const nearBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120;
   feed.innerHTML = "";
 
   for (const item of data.items) {
-    if (item.kind === "summary") {
+    if (item.kind === "conclusion") {
+      feed.appendChild(conclusionFeedCard(item));
+    } else if (item.kind === "summary") {
       feed.appendChild(summaryCard(item));
     } else if (item.source === "web") {
       feed.appendChild(bubble("web", item.message, item));
@@ -300,7 +303,7 @@ function visibleMessages(items) {
   // 대표님 지시 + 비서 발언만 (패스·대기 제외)
   const msgs = [];
   for (const item of items) {
-    if (item.kind === "summary") continue;
+    if (item.kind === "summary" || item.kind === "conclusion") continue;
     if (item.source === "web") {
       msgs.push({ name: NAMES.web, at: item.created_at, text: item.message });
     } else if (item.reply) {
@@ -348,7 +351,11 @@ function renderBriefing(data) {
   briefList($("#brief-today"), todos, "없음");
 
   // ② 새 결정: 오늘 결정 키워드 포함 메시지. 없으면 '새 결정 없음' 배지
-  const decisions = todayMsgs
+  const cardDecisions = (data.latest_conclusion &&
+      sameDay(data.latest_conclusion.created_at, today))
+    ? (data.latest_conclusion.decided || []).slice(-3)
+    : [];
+  const decisions = cardDecisions.length ? cardDecisions : todayMsgs
     .filter((m) => DECISION_WORDS.test(m.text))
     .slice(-3)
     .map((m) => `${m.name}: ${snippet(m.text)}`);
@@ -436,7 +443,14 @@ function downloadMarkdown(filename, text) {
 function conversationMarkdown(items) {
   const lines = [`# AI 비서실 대화 기록`, ``, `저장 시각: ${fmtTime(new Date().toISOString())}`, ``];
   for (const item of items) {
-    if (item.kind === "summary") {
+    if (item.kind === "conclusion" && item.conclusion) {
+      const c = item.conclusion;
+      lines.push(`## 📌 결론 카드 (${fmtTime(item.created_at)})`, ``,
+        `- 결정된 것: ${(c.decided || []).join(" / ") || "없음"}`,
+        `- 보류된 것: ${(c.held || []).join(" / ") || "없음"}`,
+        `- 담당자: ${Object.entries(c.owners || {}).map(([k, v]) => `${k}=${v}`).join(", ") || "없음"}`,
+        `- 대표님 승인 필요: ${approvalText(c.approval_needed)}`, ``);
+    } else if (item.kind === "summary") {
       if (item.reply) lines.push(`## 📝 대화 요약 (${fmtTime(item.replied_at)})`, ``, item.reply, ``);
     } else if (item.source === "web") {
       lines.push(`**👑 대표님** (${fmtTime(item.created_at)})`, ``, item.message, ``);
@@ -500,3 +514,80 @@ $("#clear-btn").addEventListener("click", async () => {
     setStatus("화면을 비웠어요.");
   } catch (err) { setStatus(err.message); }
 });
+
+// ------------------------------------------------------------------ 결론 카드
+
+function approvalText(value) {
+  if (value === true) return "필요";
+  if (typeof value === "string" && value.trim()) return value;
+  return "불필요";
+}
+
+function conclList(el, lines) {
+  el.innerHTML = "";
+  if (!lines.length) {
+    const span = document.createElement("span");
+    span.className = "brief-empty";
+    span.textContent = "없음";
+    el.appendChild(span);
+    return;
+  }
+  const ul = document.createElement("ul");
+  for (const line of lines) {
+    const li = document.createElement("li");
+    li.textContent = line;
+    ul.appendChild(li);
+  }
+  el.appendChild(ul);
+}
+
+function renderConclusion(data) {
+  const card = data.latest_conclusion;
+  const ended = data.ended_meetings || [];
+  const lastEnded = ended[ended.length - 1];
+  const missing = !!(lastEnded && lastEnded.conclusion_missing &&
+    (!card || card.meeting_id !== lastEnded.meeting_id));
+  const section = $("#conclusion");
+  section.hidden = !card && !missing;
+  $("#conclusion-grid").hidden = !card;
+  $("#conclusion-missing").hidden = !missing;
+  if (!card) {
+    $("#conclusion-approval").hidden = true;
+    $("#conclusion-meta").textContent = "";
+    return;
+  }
+  const needApproval = card.approval_needed === true ||
+    (typeof card.approval_needed === "string" && card.approval_needed.trim() !== "");
+  $("#conclusion-approval").hidden = !needApproval;
+  section.classList.toggle("needs-approval", needApproval);
+  $("#conclusion-meta").textContent =
+    `${NAMES[card.source] || card.source} · ${fmtTime(card.created_at)}`;
+  conclList($("#concl-decided"), card.decided || []);
+  conclList($("#concl-held"), card.held || []);
+  conclList($("#concl-owners"),
+    Object.entries(card.owners || {}).map(([k, v]) => `${k} — ${v}`));
+  const approvalEl = $("#concl-approval");
+  approvalEl.innerHTML = "";
+  const span = document.createElement("span");
+  span.className = needApproval ? "approval-yes" : "brief-empty";
+  span.textContent = approvalText(card.approval_needed);
+  approvalEl.appendChild(span);
+}
+
+function conclusionFeedCard(item) {
+  const c = item.conclusion || {};
+  const card = document.createElement("div");
+  card.className = "conclusion-card";
+  const title = document.createElement("div");
+  title.className = "summary-title";
+  title.textContent = `📌 결론 카드 · ${NAMES[item.source] || item.source} · ${fmtTime(item.created_at)}`;
+  const body = document.createElement("div");
+  body.className = "summary-body";
+  body.textContent =
+    `결정된 것: ${(c.decided || []).join(" / ") || "없음"}\n` +
+    `보류된 것: ${(c.held || []).join(" / ") || "없음"}\n` +
+    `담당자: ${Object.entries(c.owners || {}).map(([k, v]) => `${k}=${v}`).join(", ") || "없음"}\n` +
+    `대표님 승인 필요: ${approvalText(c.approval_needed)}`;
+  card.append(title, body);
+  return card;
+}

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI 비서실</title>
-<link rel="stylesheet" href="style.css?v=20261213f">
+<link rel="stylesheet" href="style.css?v=20261213g">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="config.js?v=20261213f"></script>
+<script src="config.js?v=20261213g"></script>
 </head>
 <body>
 
@@ -46,6 +46,33 @@
         <div class="brief-body" id="brief-yesterday"></div>
       </div>
     </div>
+  </section>
+
+  <section id="conclusion" aria-label="최신 결론 카드" hidden>
+    <div id="conclusion-head">
+      <span>📌 결론 카드</span>
+      <span id="conclusion-approval" hidden>⚠️ 대표님 승인 필요</span>
+      <span id="conclusion-meta"></span>
+    </div>
+    <div id="conclusion-grid">
+      <div class="concl-cell">
+        <h2>✅ 결정된 것</h2>
+        <div class="concl-body" id="concl-decided"></div>
+      </div>
+      <div class="concl-cell">
+        <h2>⏸️ 보류된 것</h2>
+        <div class="concl-body" id="concl-held"></div>
+      </div>
+      <div class="concl-cell">
+        <h2>👤 담당자</h2>
+        <div class="concl-body" id="concl-owners"></div>
+      </div>
+      <div class="concl-cell">
+        <h2>🙋 대표님 승인 필요 여부</h2>
+        <div class="concl-body" id="concl-approval"></div>
+      </div>
+    </div>
+    <p id="conclusion-missing" hidden>⚠️ 결론 카드 미작성 — 방금 끝난 회의의 결론 카드가 아직 없어요.</p>
   </section>
 
   <section id="controls">
@@ -107,6 +134,6 @@
   </form>
 </div>
 
-<script src="app.js?v=20261213f"></script>
+<script src="app.js?v=20261213g"></script>
 </body>
 </html>

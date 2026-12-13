@@ -189,3 +189,44 @@ button.tool.danger { background: #fde8e8; border-color: #e6a3a3; }
   header { padding: 6px 16px; }
   #composer { padding: 6px 12px; }
 }
+
+/* 결론 카드 (브리핑 아래 고정) */
+#conclusion {
+  background: #fffdf2; border-bottom: 1px solid #e6c65c; flex: none;
+  padding: 8px 12px 12px;
+}
+#conclusion.needs-approval { background: #fff4e5; border-bottom: 2px solid #e08a3c; }
+#conclusion-head {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 14px; font-weight: 700; padding: 0 4px 8px;
+}
+#conclusion-approval {
+  background: #e8590c; color: #fff; border-radius: 999px;
+  padding: 2px 10px; font-size: 12px; font-weight: 700;
+}
+#conclusion-meta { font-size: 12px; color: #65676b; font-weight: 400; margin-left: auto; }
+#conclusion-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  max-height: 32dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+}
+.concl-cell {
+  background: #fff; border: 1px solid #eee3bd; border-radius: 12px;
+  padding: 10px 12px; min-height: 56px;
+}
+.concl-cell h2 { font-size: 13px; margin: 0 0 6px; }
+.concl-body { font-size: 13px; line-height: 1.5; word-break: break-word; }
+.concl-body ul { margin: 0; padding-left: 16px; }
+.approval-yes { color: #d9480f; font-weight: 700; }
+#conclusion-missing {
+  margin: 0; font-size: 13px; color: #b3541e; font-weight: 600;
+}
+.conclusion-card {
+  margin: 14px auto; max-width: 92%;
+  background: #fffdf2; border: 1px solid #e6c65c; border-radius: 14px;
+  padding: 14px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06);
+}
+@media (max-width: 480px) {
+  #conclusion-grid { grid-template-columns: 1fr; max-height: 28dvh; }
+  .concl-cell { min-height: 0; }
+  .conclusion-card { max-width: 100%; padding: 12px; }
+}
