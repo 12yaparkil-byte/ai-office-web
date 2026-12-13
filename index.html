@@ -7,9 +7,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>AI 비서실</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=20261213i">
+<link rel="stylesheet" href="style.css?v=20261213j">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="config.js?v=20261213i"></script>
+<script src="config.js?v=20261213j"></script>
 </head>
 <body>
 
@@ -52,12 +52,14 @@
   </section>
 
   <section id="conclusion" aria-label="최신 결론 카드" hidden>
-    <div id="conclusion-head">
+    <button type="button" id="conclusion-toggle" aria-expanded="false">
       <span>📌 결론 카드</span>
       <span id="conclusion-approval" hidden>⚠️ 대표님 승인 필요</span>
+      <span id="conclusion-summary"></span>
       <span id="conclusion-meta"></span>
-    </div>
-    <div id="conclusion-grid">
+      <span id="conclusion-arrow">▸</span>
+    </button>
+    <div id="conclusion-grid" hidden>
       <div class="concl-cell">
         <h2>✅ 결정된 것</h2>
         <div class="concl-body" id="concl-decided"></div>
@@ -149,12 +151,16 @@
     <button type="button" id="reply-cancel">✕ 답글 취소</button>
   </div>
 
+  <div id="attach-bar" hidden></div>
+
   <form id="composer">
-    <textarea id="input" rows="2" placeholder="지시를 입력하세요. 회의 중에도 끼어들 수 있습니다."></textarea>
+    <button type="button" id="attach-btn" title="파일·사진·영상 첨부 (사진 10MB · 영상 50MB · 파일 20MB)">📎</button>
+    <input type="file" id="file-input" multiple hidden>
+    <textarea id="input" rows="2" placeholder="지시를 입력하세요. 회의 중에도 끼어들 수 있습니다. 파일은 끌어다 놓거나 붙여넣어도 돼요."></textarea>
     <button type="submit" id="send-btn">보내기</button>
   </form>
 </div>
 
-<script src="app.js?v=20261213i"></script>
+<script src="app.js?v=20261213j"></script>
 </body>
 </html>

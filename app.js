@@ -15,6 +15,8 @@ let lastItems = [];             // 대화 저장용 최근 피드
 let replyTarget = null;         // {id, name, text} 답글 대상 말풍선
 let selectedAgendaId = null;    // 회의 시작 시 연동할 안건
 let lastAgendas = [];
+let pendingAttachments = [];    // 업로드 완료, 전송 대기 중인 첨부 메타데이터
+let conclusionExpanded = sessionStorage.getItem("ai-office-conclusion-expanded") === "1";
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -173,8 +175,8 @@ function renderFeed(data) {
       feed.appendChild(bubble("web", item.message, item));
     } else if (item.passed) {
       feed.appendChild(passBadge(item.source));
-    } else if (item.reply) {
-      feed.appendChild(bubble(item.source, item.reply, item));
+    } else if (item.reply || (item.attachments || []).length) {
+      feed.appendChild(bubble(item.source, item.reply || "", item));
     } else if (item.status === "pending") {
       feed.appendChild(bubble(item.source, "답변을 준비하고 있어요…", item, true));
     }
@@ -273,8 +275,14 @@ function bubble(source, text, item, pending = false) {
   const quote = quoteBlock(item);
   if (quote) body.appendChild(quote);
   const textEl = document.createElement("span");
-  textEl.innerHTML = highlightMentions(text);
-  body.appendChild(textEl);
+  // 첨부만 보낸 메시지의 자리표시 문구는 숨긴다
+  const showText = !(text === "(첨부 파일)" && (item.attachments || []).length);
+  if (showText && text) {
+    textEl.innerHTML = highlightMentions(text);
+    body.appendChild(textEl);
+  }
+  const attached = attachmentBlock(item);
+  if (attached) body.appendChild(attached);
   inner.append(meta, body);
   wrap.appendChild(inner);
   return wrap;
@@ -302,13 +310,154 @@ async function refreshFeed() {
   }
 }
 
+// ------------------------------------------------------------------ 첨부 파일
+
+const ATTACH_LIMITS = { image: 10, video: 50, file: 20 }; // MB
+
+function attachKind(file) {
+  if (file.type.startsWith("image/")) return "image";
+  if (file.type.startsWith("video/")) return "video";
+  return "file";
+}
+
+function fmtSize(bytes) {
+  if (bytes >= 1024 * 1024) return (bytes / 1024 / 1024).toFixed(1) + "MB";
+  return Math.max(1, Math.round(bytes / 1024)) + "KB";
+}
+
+function attachmentBlock(item) {
+  const list = item.attachments || [];
+  if (!list.length) return null;
+  const wrap = document.createElement("div");
+  wrap.className = "attachments";
+  for (const meta of list) {
+    const url = CONFIG.RELAY_URL + meta.url;
+    if (meta.kind === "image") {
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = meta.filename;
+      img.loading = "lazy";
+      img.className = "attach-image";
+      link.appendChild(img);
+      wrap.appendChild(link);
+    } else if (meta.kind === "video") {
+      const video = document.createElement("video");
+      video.src = url;
+      video.controls = true;
+      video.preload = "metadata";
+      video.className = "attach-video";
+      wrap.appendChild(video);
+    } else {
+      const link = document.createElement("a");
+      link.href = url;
+      link.className = "attach-file";
+      link.textContent = `📄 ${meta.filename} (${fmtSize(meta.size)}) 다운로드`;
+      wrap.appendChild(link);
+    }
+  }
+  return wrap;
+}
+
+function renderAttachBar() {
+  const bar = $("#attach-bar");
+  bar.innerHTML = "";
+  bar.hidden = !pendingAttachments.length;
+  for (const meta of pendingAttachments) {
+    const chip = document.createElement("span");
+    chip.className = "attach-chip";
+    const icon = meta.kind === "image" ? "🖼️" : meta.kind === "video" ? "🎬" : "📄";
+    chip.textContent = `${icon} ${meta.filename} (${fmtSize(meta.size)})`;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "attach-remove";
+    remove.textContent = "✕";
+    remove.title = "첨부 취소";
+    remove.addEventListener("click", () => {
+      pendingAttachments = pendingAttachments.filter((m) => m.id !== meta.id);
+      renderAttachBar();
+    });
+    chip.appendChild(remove);
+    bar.appendChild(chip);
+  }
+}
+
+async function uploadFiles(files) {
+  for (const file of files) {
+    const kind = attachKind(file);
+    const limit = ATTACH_LIMITS[kind];
+    const label = kind === "image" ? "사진" : kind === "video" ? "영상" : "파일";
+    if (file.size > limit * 1024 * 1024) {
+      setStatus(`${label}은 ${limit}MB까지 올릴 수 있어요: ${file.name} (${fmtSize(file.size)})`);
+      continue;
+    }
+    if (pendingAttachments.length >= 10) {
+      setStatus("첨부는 메시지당 최대 10개까지예요.");
+      break;
+    }
+    setStatus(`업로드 중… ${file.name}`);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const resp = await fetch(CONFIG.RELAY_URL + "/api/chat/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${sessionToken}` },
+        body: form,
+      });
+      if (resp.status === 401) { logout(); return; }
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.detail || `업로드 실패 (${resp.status})`);
+      pendingAttachments.push(data.attachment);
+      renderAttachBar();
+      setStatus(`첨부 준비 완료: ${file.name}. 보내기를 누르면 함께 전송돼요.`);
+    } catch (err) {
+      setStatus(err.message);
+    }
+  }
+  $("#input").focus();
+}
+
+$("#attach-btn").addEventListener("click", () => $("#file-input").click());
+$("#file-input").addEventListener("change", (event) => {
+  uploadFiles([...event.target.files]);
+  event.target.value = "";
+});
+
+// 끌어다 놓기
+const roomEl = $("#room");
+roomEl.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  roomEl.classList.add("dragging");
+});
+roomEl.addEventListener("dragleave", (event) => {
+  if (!roomEl.contains(event.relatedTarget)) roomEl.classList.remove("dragging");
+});
+roomEl.addEventListener("drop", (event) => {
+  event.preventDefault();
+  roomEl.classList.remove("dragging");
+  const files = [...(event.dataTransfer?.files || [])];
+  if (files.length) uploadFiles(files);
+});
+
+// 붙여넣기 (스크린샷 등)
+$("#input").addEventListener("paste", (event) => {
+  const files = [...(event.clipboardData?.files || [])];
+  if (files.length) {
+    event.preventDefault();
+    uploadFiles(files);
+  }
+});
+
 // ------------------------------------------------------------------ 전송
 
 $("#composer").addEventListener("submit", async (event) => {
   event.preventDefault();
   const input = $("#input");
   const message = input.value.trim();
-  if (!message) return;
+  if (!message && !pendingAttachments.length) return;
 
   let payload;
   if (mode === "one-on-one") {
@@ -324,11 +473,16 @@ $("#composer").addEventListener("submit", async (event) => {
                 agenda_id: activeMeetingId ? null : selectedAgendaId };
   }
   if (replyTarget) payload.reply_to = replyTarget.id;
+  if (pendingAttachments.length) {
+    payload.attachments = pendingAttachments.map((m) => m.id);
+  }
 
   input.value = "";
   try {
     await api("/api/chat/send", { method: "POST", body: JSON.stringify(payload) });
     clearReplyTarget();
+    pendingAttachments = [];
+    renderAttachBar();
     if (payload.agenda_id) selectedAgendaId = null;
     refreshFeed();
   } catch (err) {
@@ -514,12 +668,18 @@ function conversationMarkdown(items) {
     } else if (item.source === "web") {
       if (item.reply_quote) lines.push(`> ↩ ${item.reply_quote.name}: ${item.reply_quote.text}`, ``);
       lines.push(`**👑 대표님** (${fmtTime(item.created_at)})`, ``, item.message, ``);
+      for (const m of item.attachments || []) {
+        lines.push(`- 첨부: ${m.filename} (${m.kind}, ${fmtSize(m.size)}) ${CONFIG.RELAY_URL}${m.url}`, ``);
+      }
     } else if (item.passed) {
       lines.push(`> ${NAMES[item.source]} 패스`, ``);
-    } else if (item.reply) {
+    } else if (item.reply || (item.attachments || []).length) {
       if (item.reply_quote) lines.push(`> ↩ ${item.reply_quote.name}: ${item.reply_quote.text}`, ``);
       lines.push(`**${AVATARS[item.source]} ${NAMES[item.source]}** (${fmtTime(item.replied_at)})`,
-                 ``, item.reply, ``);
+                 ``, item.reply || "", ``);
+      for (const m of item.attachments || []) {
+        lines.push(`- 첨부: ${m.filename} (${m.kind}, ${fmtSize(m.size)}) ${CONFIG.RELAY_URL}${m.url}`, ``);
+      }
     }
   }
   return lines.join("\n");
@@ -573,6 +733,8 @@ $("#clear-btn").addEventListener("click", async () => {
     const data = await api("/api/chat/clear", { method: "POST", body: "{}" });
     lastItems = [];
     clearReplyTarget();
+    pendingAttachments = [];
+    renderAttachBar();
     await refreshFeed();
     setStatus(`화면을 비웠어요. 이전 대화 ${data.hidden_items ?? 0}건은 서버에 보존돼 있습니다.`);
   } catch (err) { setStatus(err.message); }
@@ -604,7 +766,19 @@ function conclList(el, lines) {
   el.appendChild(ul);
 }
 
+$("#conclusion-toggle").addEventListener("click", () => {
+  conclusionExpanded = !conclusionExpanded;
+  sessionStorage.setItem("ai-office-conclusion-expanded",
+    conclusionExpanded ? "1" : "");
+  renderConclusion({ latest_conclusion: lastConclusion, ended_meetings: lastEndedMeetings });
+});
+
+let lastConclusion = null;
+let lastEndedMeetings = [];
+
 function renderConclusion(data) {
+  lastConclusion = data.latest_conclusion || null;
+  lastEndedMeetings = data.ended_meetings || [];
   const card = data.latest_conclusion;
   const ended = data.ended_meetings || [];
   const lastEnded = ended[ended.length - 1];
@@ -612,10 +786,16 @@ function renderConclusion(data) {
     (!card || card.meeting_id !== lastEnded.meeting_id));
   const section = $("#conclusion");
   section.hidden = !card && !missing;
-  $("#conclusion-grid").hidden = !card;
+  // 기본 한 줄 접힘: 대화창을 좁히지 않게. 펼침 선택은 세션에 유지.
+  $("#conclusion-grid").hidden = !card || !conclusionExpanded;
+  $("#conclusion-toggle").setAttribute("aria-expanded",
+    String(!!card && conclusionExpanded));
+  $("#conclusion-arrow").textContent =
+    card && conclusionExpanded ? "▾" : "▸";
   $("#conclusion-missing").hidden = !missing;
   if (!card) {
     $("#conclusion-approval").hidden = true;
+    $("#conclusion-summary").textContent = "";
     $("#conclusion-meta").textContent = "";
     return;
   }
@@ -623,6 +803,8 @@ function renderConclusion(data) {
     (typeof card.approval_needed === "string" && card.approval_needed.trim() !== "");
   $("#conclusion-approval").hidden = !needApproval;
   section.classList.toggle("needs-approval", needApproval);
+  $("#conclusion-summary").textContent = conclusionExpanded ? "" :
+    snippet((card.decided || [])[0] || (card.held || [])[0] || "", 60);
   $("#conclusion-meta").textContent =
     `${NAMES[card.source] || card.source} · ${fmtTime(card.created_at)}`;
   conclList($("#concl-decided"), card.decided || []);
