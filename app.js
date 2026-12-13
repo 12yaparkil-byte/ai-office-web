@@ -858,12 +858,31 @@ function conclusionFeedCard(item) {
 const AGENDA_STATUS = { waiting: "대기", active: "진행", done: "완료" };
 const AGENDA_NEXT = { waiting: "active", active: "done", done: "waiting" };
 
+// 안건 접기: 모바일은 기본 접힘(대화창 확보), 펼침/접힘 선택은 기기에 유지
+function setAgendaCollapsed(collapsed) {
+  $("#agenda-body").hidden = collapsed;
+  $("#agenda-toggle").setAttribute("aria-expanded", String(!collapsed));
+  $("#agenda-arrow").textContent = collapsed ? "▸" : "▾";
+}
+$("#agenda-toggle").addEventListener("click", () => {
+  const collapsed = !$("#agenda-body").hidden;
+  setAgendaCollapsed(collapsed);
+  localStorage.setItem("ai-office-agenda-collapsed", collapsed ? "1" : "0");
+});
+const agendaPref = localStorage.getItem("ai-office-agenda-collapsed");
+if (agendaPref === "1" ||
+    (agendaPref === null &&
+     window.matchMedia("(max-width: 640px)").matches)) {
+  setAgendaCollapsed(true);
+}
+
 function renderAgendas(agendas) {
   lastAgendas = agendas;
   if (selectedAgendaId &&
       !agendas.some((a) => a.id === selectedAgendaId && a.status !== "done")) {
     selectedAgendaId = null;
   }
+  $("#agenda-count").textContent = agendas.length ? `${agendas.length}건` : "";
   const list = $("#agenda-list");
   list.innerHTML = "";
   if (!agendas.length) {

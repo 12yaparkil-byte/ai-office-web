@@ -298,8 +298,16 @@ button.tool.danger { background: var(--peach); border-color: var(--coral); }
 #agenda-head {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   font-size: 14px; font-weight: 800; color: var(--navy);
-  letter-spacing: -0.035em; line-height: 1.22; padding: 2px 4px 6px;
+  letter-spacing: -0.035em; line-height: 1.22; padding: 2px 4px;
 }
+#agenda-toggle {
+  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
+  border: none; background: none; cursor: pointer; text-align: left;
+  padding: 4px 0; font: inherit; color: inherit; letter-spacing: inherit;
+}
+#agenda-count { color: var(--muted); font-size: 12px; font-weight: 700; }
+#agenda-arrow { margin-left: auto; color: var(--muted); }
+#agenda-body { padding-top: 6px; }
 #agenda-selected {
   background: var(--lime); color: var(--navy); border-radius: 999px;
   padding: 2px 10px; font-size: 12px; font-weight: 800;
