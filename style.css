@@ -85,15 +85,15 @@ button.toggle, button.mode, button.pill, #extend-btn {
   border: 1px solid var(--line); background: #fff; border-radius: 999px;
   padding: 5px 12px; font-size: 13px; cursor: pointer; color: var(--ink);
 }
-button.toggle.muse.on     { background: var(--lilac); border-color: var(--lilac); }
-button.toggle.pickle.on   { background: var(--mint); border-color: var(--mint); }
-button.toggle.rok.on      { background: var(--sky); border-color: var(--sky); }
+button.toggle.muse.on     { background: #EFE4FF; border-color: #C7A8FF; }
+button.toggle.pickle.on   { background: #DFF7EC; border-color: #7ED3AE; }
+button.toggle.rok.on      { background: #E0F2FE; border-color: #7DD3FC; }
 button.toggle.click.on    { background: var(--cream); border-color: var(--lime-deep); }
 button.toggle.butjjang.on { background: var(--peach); border-color: var(--peach); }
 button.toggle.bird.on     { background: var(--mint); border-color: var(--sky); }
-button.toggle.gemini.on   { background: var(--lilac); border-color: var(--navy-2); }
-button.toggle.claude.on   { background: var(--peach); border-color: var(--coral); }
-button.toggle.gpt.on      { background: var(--line); border-color: var(--muted); }
+button.toggle.gemini.on   { background: #FEF9C3; border-color: #FACC15; }
+button.toggle.claude.on   { background: #FFEAD5; border-color: #FB923C; }
+button.toggle.gpt.on      { background: #FCE7F3; border-color: #F472B6; }
 button.toggle:not(.on)  { opacity: .45; text-decoration: line-through; }
 button.mode.on, button.pill.on { background: var(--navy); color: #fff; border-color: var(--navy); }
 #extend-btn { background: var(--cream); border-color: var(--lime-deep); font-weight: 700; }
@@ -108,15 +108,15 @@ header, #briefing, #controls, #status-line, #composer { flex: none; }
   box-shadow: 0 1px 2px rgba(15,22,45,.04);
 }
 .msg.web .bubble { background: var(--lime); border-bottom-right-radius: 4px; }
-.msg.muse .bubble     { background: var(--lilac); border-bottom-left-radius: 4px; }
-.msg.pickle .bubble   { background: var(--mint); border-bottom-left-radius: 4px; }
-.msg.rok .bubble      { background: var(--sky); border-bottom-left-radius: 4px; }
+.msg.muse .bubble     { background: #EFE4FF; border: 1px solid #D8C2FF; border-bottom-left-radius: 4px; }
+.msg.pickle .bubble   { background: #DFF7EC; border: 1px solid #9AE0C1; border-bottom-left-radius: 4px; }
+.msg.rok .bubble      { background: #E0F2FE; border: 1px solid #93C5FD; border-bottom-left-radius: 4px; }
 .msg.click .bubble    { background: var(--cream); border: 1px solid var(--lime-deep); border-bottom-left-radius: 4px; }
 .msg.butjjang .bubble { background: var(--peach); border-bottom-left-radius: 4px; }
 .msg.bird .bubble     { background: var(--mint); border: 1px solid var(--sky); border-bottom-left-radius: 4px; }
-.msg.gemini .bubble   { background: var(--lilac); border: 1px solid var(--navy-2); border-bottom-left-radius: 4px; }
-.msg.claude .bubble   { background: var(--peach); border: 1px solid var(--coral); border-bottom-left-radius: 4px; }
-.msg.gpt .bubble      { background: var(--line); border-bottom-left-radius: 4px; }
+.msg.gemini .bubble   { background: #FEF9C3; border: 1px solid #FDE047; border-bottom-left-radius: 4px; }
+.msg.claude .bubble   { background: #FFEAD5; border: 1px solid #FDBA74; border-bottom-left-radius: 4px; }
+.msg.gpt .bubble      { background: #FCE7F3; border: 1px solid #F9A8D4; border-bottom-left-radius: 4px; }
 .msg .meta { font-size: 12px; color: var(--muted); margin: 0 6px 3px; font-weight: 600; }
 .msg.web .meta { text-align: right; }
 .badge {
