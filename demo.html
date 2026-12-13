@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 비서실 데모</title>
+<link rel="stylesheet" href="style.css?v=20261213g">
+</head>
+<body>
+
+<!-- 데모 페이지: 실제 화면과 같은 구조·스타일, 대화 내용은 전부 가상의 예시입니다. -->
+<div id="room">
+  <header>
+    <h1>🏢 AI 비서실</h1>
+    <span id="who">example@gmail.com</span>
+    <button id="logout" type="button">로그아웃</button>
+  </header>
+
+  <section id="briefing" aria-label="아침 브리핑">
+    <button type="button" id="briefing-toggle" aria-expanded="true">
+      <span>☀️ 아침 브리핑</span><span id="briefing-arrow">▾</span>
+    </button>
+    <div id="briefing-grid">
+      <div class="brief-cell">
+        <h2>🗓️ 오늘 일정·할 일</h2>
+        <div class="brief-body" id="brief-today">
+          <ul>
+            <li>대표님: 블로그 주제 회의 (오전)</li>
+            <li>뮤즈: 주제 후보 5개 정리</li>
+          </ul>
+        </div>
+      </div>
+      <div class="brief-cell">
+        <h2>✅ 새 결정</h2>
+        <div class="brief-body" id="brief-decisions">
+          <span class="no-decision-badge">새 결정 없음</span>
+        </div>
+      </div>
+      <div class="brief-cell">
+        <h2>💬 진행 중 회의·대기</h2>
+        <div class="brief-body" id="brief-active">
+          <ul>
+            <li>자유 토론 (뮤즈 · 피클 · 록비서) 발언 3/12 — 이번 주 블로그 주제 정하자</li>
+          </ul>
+        </div>
+      </div>
+      <div class="brief-cell">
+        <h2>📝 어제 요약</h2>
+        <div class="brief-body" id="brief-yesterday">
+          <ul>
+            <li>어제 회의에서 콘텐츠 방향을 생활 정보 중심으로 잡았어요. (예시)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="conclusion" class="needs-approval" aria-label="최신 결론 카드">
+    <div id="conclusion-head">
+      <span>📌 결론 카드</span>
+      <span id="conclusion-approval">⚠️ 대표님 승인 필요</span>
+      <span id="conclusion-meta">록비서 · 12/13 09:12</span>
+    </div>
+    <div id="conclusion-grid">
+      <div class="concl-cell">
+        <h2>✅ 결정된 것</h2>
+        <div class="concl-body" id="concl-decided">
+          <ul>
+            <li>블로그 주제 5개 확정</li>
+            <li>생활 정보 3편, 후기 2편</li>
+          </ul>
+        </div>
+      </div>
+      <div class="concl-cell">
+        <h2>⏸️ 보류된 것</h2>
+        <div class="concl-body" id="concl-held">
+          <ul>
+            <li>SNS 캠페인 예산은 다음 회의로</li>
+          </ul>
+        </div>
+      </div>
+      <div class="concl-cell">
+        <h2>👤 담당자</h2>
+        <div class="concl-body" id="concl-owners">
+          <ul>
+            <li>주제 캘린더 — 뮤즈</li>
+            <li>성과 표 — 록비서</li>
+          </ul>
+        </div>
+      </div>
+      <div class="concl-cell">
+        <h2>🙋 대표님 승인 필요 여부</h2>
+        <div class="concl-body" id="concl-approval">
+          <span class="approval-yes">필요</span>
+        </div>
+      </div>
+    </div>
+    <p id="conclusion-missing" hidden>⚠️ 결론 카드 미작성 — 방금 끝난 회의의 결론 카드가 아직 없어요.</p>
+  </section>
+
+  <section id="controls">
+    <div class="row" id="participant-row" aria-label="참가 비서 선택">
+      <span class="label">참가</span>
+      <button type="button" class="toggle muse on" data-agent="muse">뮤즈</button>
+      <button type="button" class="toggle pickle on" data-agent="pickle">피클</button>
+      <button type="button" class="toggle rok on" data-agent="rok">록비서</button>
+      <button type="button" class="toggle click" data-agent="click">클릭</button>
+      <button type="button" class="toggle butjjang" data-agent="butjjang">붓짱</button>
+      <button type="button" class="toggle bird" data-agent="bird">버드</button>
+      <button type="button" class="toggle gemini" data-agent="gemini">제미나이</button>
+      <button type="button" class="toggle claude" data-agent="claude">클로드</button>
+      <button type="button" class="toggle gpt" data-agent="gpt">챗지피티</button>
+    </div>
+    <div class="row" aria-label="대화 방식">
+      <span class="label">방식</span>
+      <button type="button" id="mode-meeting" class="mode on">🤝 전체 회의</button>
+      <button type="button" class="mode one-on-one" data-agent="muse">뮤즈 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="pickle">피클 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="rok">록비서 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="click">클릭 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="butjjang">붓짱 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="bird">버드 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="gemini">제미나이 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="claude">클로드 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="gpt">챗지피티 1:1</button>
+    </div>
+    <div class="row" id="discussion-row" aria-label="회의 방식">
+      <span class="label">토론</span>
+      <button type="button" class="discuss on" data-discuss="free">자유 토론</button>
+      <button type="button" class="discuss" data-discuss="round">순서제</button>
+    </div>
+    <div class="row" id="turn-row" aria-label="회의 턴 수">
+      <span class="label">상한</span>
+      <button type="button" class="pill" data-turns="4">4</button>
+      <button type="button" class="pill" data-turns="6">6</button>
+      <button type="button" class="pill" data-turns="8">8</button>
+      <button type="button" class="pill on" data-turns="12">12</button>
+      <button type="button" class="pill" data-turns="20">20</button>
+      <button type="button" class="pill" data-turns="30">30</button>
+      <button type="button" id="extend-btn">+4 연장</button>
+      <button type="button" id="end-btn">회의 종료</button>
+    </div>
+    <div class="row" id="record-row" aria-label="대화 기록">
+      <span class="label">기록</span>
+      <button type="button" id="save-btn" class="tool">💾 대화 저장</button>
+      <button type="button" id="summarize-btn" class="tool">📝 요약하기</button>
+      <button type="button" id="clear-btn" class="tool danger">🧹 화면 비우기</button>
+    </div>
+  </section>
+
+  <main id="feed" aria-live="polite">
+    <div class="msg web"><div>
+      <div class="meta">👑 대표님</div>
+      <div class="bubble">이번 주 블로그 주제 정하자</div>
+    </div></div>
+    <div class="msg muse"><div>
+      <div class="meta">🟣 뮤즈<span class="badge">발언 1/12</span></div>
+      <div class="bubble">검색 유입이 잘 되는 주제로 가면 좋겠어요. 결론 후보: 생활 정보 중심으로 5개 뽑기.</div>
+    </div></div>
+    <div class="msg pickle"><div>
+      <div class="meta">🟢 피클<span class="badge">발언 2/12</span></div>
+      <div class="bubble">지난주 데이터 보면 생활 정보가 강했어요. 여기에 후기 2편을 섞으면 균형이 맞아요.</div>
+    </div></div>
+    <div class="msg rok"><div>
+      <div class="meta">🔵 록비서<span class="badge">발언 3/12</span></div>
+      <div class="bubble">결론 후보: 생활 정보 3편, 후기 2편으로 가시죠. <mark class="mention">@뮤즈</mark> 주제 캘린더 맡아 주세요.</div>
+    </div></div>
+    <div class="pass-line">클릭 패스</div>
+  </main>
+  <p id="status-line">💬 자유 토론 (뮤즈 · 피클 · 록비서, 발언 3/12) — 발언 큐: ✋ 피클 → ✋ 뮤즈</p>
+
+  <form id="composer">
+    <textarea id="input" rows="2" placeholder="지시를 입력하세요. 회의 중에도 끼어들 수 있습니다."></textarea>
+    <button type="submit" id="send-btn">보내기</button>
+  </form>
+</div>
+
+<script>
+// 데모 전용: 서버 연결 없이 토글·접기만 동작합니다.
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+$$("#participant-row .toggle").forEach((b) =>
+  b.addEventListener("click", () => b.classList.toggle("on")));
+$$(".mode").forEach((b) => b.addEventListener("click", () => {
+  $$(".mode").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on");
+}));
+$$(".discuss").forEach((b) => b.addEventListener("click", () => {
+  $$(".discuss").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on");
+}));
+$$(".pill").forEach((b) => b.addEventListener("click", () => {
+  $$(".pill").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on");
+}));
+$("#briefing-toggle").addEventListener("click", () => {
+  const grid = $("#briefing-grid");
+  const open = grid.hidden;
+  grid.hidden = !open;
+  $("#briefing-toggle").setAttribute("aria-expanded", String(open));
+  $("#briefing-arrow").textContent = open ? "▾" : "▸";
+});
+$("#composer").addEventListener("submit", (e) => {
+  e.preventDefault();
+  $("#status-line").textContent = "데모 페이지라 실제로 전송되지는 않아요. (가상 예시 화면)";
+});
+$("#input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    $("#composer").requestSubmit();
+  }
+});
+</script>
+</body>
+</html>
