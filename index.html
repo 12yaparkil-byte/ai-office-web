@@ -7,9 +7,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>AI 비서실</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=20261213h">
+<link rel="stylesheet" href="style.css?v=20261213i">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="config.js?v=20261213h"></script>
+<script src="config.js?v=20261213i"></script>
 </head>
 <body>
 
@@ -78,6 +78,19 @@
     <p id="conclusion-missing" hidden>⚠️ 결론 카드 미작성 — 방금 끝난 회의의 결론 카드가 아직 없어요.</p>
   </section>
 
+  <section id="agendas" aria-label="주제별 안건 리스트">
+    <div id="agenda-head">
+      <span>🗂️ 안건</span>
+      <span id="agenda-selected" hidden></span>
+    </div>
+    <ul id="agenda-list"></ul>
+    <form id="agenda-form">
+      <input id="agenda-input" type="text" maxlength="300"
+             placeholder="새 안건 제목을 입력하세요">
+      <button type="submit" id="agenda-add">안건 추가</button>
+    </form>
+  </section>
+
   <section id="controls">
     <div class="row" id="participant-row" aria-label="참가 비서 선택">
       <span class="label">참가</span>
@@ -131,12 +144,17 @@
   <main id="feed" aria-live="polite"></main>
   <p id="status-line"></p>
 
+  <div id="reply-bar" hidden>
+    <span id="reply-bar-text"></span>
+    <button type="button" id="reply-cancel">✕ 답글 취소</button>
+  </div>
+
   <form id="composer">
     <textarea id="input" rows="2" placeholder="지시를 입력하세요. 회의 중에도 끼어들 수 있습니다."></textarea>
     <button type="submit" id="send-btn">보내기</button>
   </form>
 </div>
 
-<script src="app.js?v=20261213h"></script>
+<script src="app.js?v=20261213i"></script>
 </body>
 </html>

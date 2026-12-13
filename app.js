@@ -12,6 +12,9 @@ let discussionMode = sessionStorage.getItem("ai-office-discuss") || "free"; // "
 let activeMeetingId = null;
 let pollTimer = null;
 let lastItems = [];             // 대화 저장용 최근 피드
+let replyTarget = null;         // {id, name, text} 답글 대상 말풍선
+let selectedAgendaId = null;    // 회의 시작 시 연동할 안건
+let lastAgendas = [];
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
@@ -156,6 +159,7 @@ function renderFeed(data) {
   lastItems = data.items || [];
   renderBriefing(data);
   renderConclusion(data);
+  renderAgendas(data.agendas || []);
   const feed = $("#feed");
   const nearBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120;
   feed.innerHTML = "";
@@ -204,6 +208,50 @@ function renderFeed(data) {
   }
 }
 
+function quoteBlock(item) {
+  const quote = item.reply_quote ||
+    (item.reply_to ? (() => {
+      const original = lastItems.find((i) => i.id === item.reply_to);
+      if (!original) return null;
+      const text = original.source === "web" ? original.message
+        : (original.reply || "");
+      return { name: NAMES[original.source], text: snippet(text, 120) };
+    })() : null);
+  if (!quote) return null;
+  const el = document.createElement("div");
+  el.className = "reply-quote";
+  const who = document.createElement("strong");
+  who.textContent = `↩ ${quote.name}에게 답글`;
+  const body = document.createElement("span");
+  body.textContent = quote.text;
+  el.append(who, body);
+  return el;
+}
+
+function replyButton(item, name, text) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "reply-btn";
+  btn.textContent = "↩ 답글";
+  btn.addEventListener("click", () => setReplyTarget(item.id, name, text));
+  return btn;
+}
+
+function setReplyTarget(id, name, text) {
+  replyTarget = { id, name, text: snippet(text, 80) };
+  $("#reply-bar-text").textContent = `↩ ${name}: ${replyTarget.text}`;
+  $("#reply-bar").hidden = false;
+  $("#input").focus();
+}
+
+function clearReplyTarget() {
+  replyTarget = null;
+  $("#reply-bar").hidden = true;
+  $("#reply-bar-text").textContent = "";
+}
+
+$("#reply-cancel").addEventListener("click", clearReplyTarget);
+
 function bubble(source, text, item, pending = false) {
   const wrap = document.createElement("div");
   wrap.className = `msg ${source}`;
@@ -219,9 +267,14 @@ function bubble(source, text, item, pending = false) {
       : `회의 ${item.turn_index}/${item.meeting_turns}`;
     meta.appendChild(badge);
   }
+  if (!pending) meta.appendChild(replyButton(item, NAMES[source], text));
   const body = document.createElement("div");
   body.className = "bubble" + (pending ? " pending" : "");
-  body.innerHTML = highlightMentions(text);
+  const quote = quoteBlock(item);
+  if (quote) body.appendChild(quote);
+  const textEl = document.createElement("span");
+  textEl.innerHTML = highlightMentions(text);
+  body.appendChild(textEl);
   inner.append(meta, body);
   wrap.appendChild(inner);
   return wrap;
@@ -259,18 +312,24 @@ $("#composer").addEventListener("submit", async (event) => {
 
   let payload;
   if (mode === "one-on-one") {
-    payload = { message, participants: [oneOnOneTarget], meeting_turns: 1, target: oneOnOneTarget };
+    payload = { message, participants: [oneOnOneTarget], meeting_turns: 1,
+                target: oneOnOneTarget, agenda_id: selectedAgendaId };
   } else {
     const participants = selectedParticipants();
     if (!participants.length) { setStatus("참가 비서를 한 명 이상 선택하세요."); return; }
     payload = { message, participants, mode: discussionMode,
                 meeting_turns: meetingTurns, target: null,
-                meeting_id: activeMeetingId };
+                meeting_id: activeMeetingId,
+                // 진행 중 회의 개입에는 안건을 새로 붙이지 않는다
+                agenda_id: activeMeetingId ? null : selectedAgendaId };
   }
+  if (replyTarget) payload.reply_to = replyTarget.id;
 
   input.value = "";
   try {
     await api("/api/chat/send", { method: "POST", body: JSON.stringify(payload) });
+    clearReplyTarget();
+    if (payload.agenda_id) selectedAgendaId = null;
     refreshFeed();
   } catch (err) {
     input.value = message;
@@ -453,10 +512,12 @@ function conversationMarkdown(items) {
     } else if (item.kind === "summary") {
       if (item.reply) lines.push(`## 📝 대화 요약 (${fmtTime(item.replied_at)})`, ``, item.reply, ``);
     } else if (item.source === "web") {
+      if (item.reply_quote) lines.push(`> ↩ ${item.reply_quote.name}: ${item.reply_quote.text}`, ``);
       lines.push(`**👑 대표님** (${fmtTime(item.created_at)})`, ``, item.message, ``);
     } else if (item.passed) {
       lines.push(`> ${NAMES[item.source]} 패스`, ``);
     } else if (item.reply) {
+      if (item.reply_quote) lines.push(`> ↩ ${item.reply_quote.name}: ${item.reply_quote.text}`, ``);
       lines.push(`**${AVATARS[item.source]} ${NAMES[item.source]}** (${fmtTime(item.replied_at)})`,
                  ``, item.reply, ``);
     }
@@ -484,7 +545,8 @@ function summaryCard(item) {
     btn.addEventListener("click", () =>
       downloadMarkdown(`ai-office-summary-${stamp()}.md`,
         `# AI 비서실 대화 요약\n\n${item.reply}\n`));
-    card.append(body, btn);
+    card.append(body, btn,
+      replyButton(item, "요약", item.reply.split("\n")[0] || "대화 요약"));
   }
   return card;
 }
@@ -506,12 +568,13 @@ $("#summarize-btn").addEventListener("click", async () => {
 });
 
 $("#clear-btn").addEventListener("click", async () => {
-  if (!confirm("화면을 비울까요? 대화 기록이 서버에서 삭제됩니다.\n필요하면 먼저 '대화 저장'으로 내려받으세요.")) return;
+  if (!confirm("화면을 비울까요? 원본은 서버에 그대로 보존되고, 화면에서만 숨겨집니다.\n비운 뒤 새 대화부터 다시 표시돼요.")) return;
   try {
-    await api("/api/chat/clear", { method: "POST", body: "{}" });
+    const data = await api("/api/chat/clear", { method: "POST", body: "{}" });
     lastItems = [];
+    clearReplyTarget();
     await refreshFeed();
-    setStatus("화면을 비웠어요.");
+    setStatus(`화면을 비웠어요. 이전 대화 ${data.hidden_items ?? 0}건은 서버에 보존돼 있습니다.`);
   } catch (err) { setStatus(err.message); }
 });
 
@@ -588,6 +651,86 @@ function conclusionFeedCard(item) {
     `보류된 것: ${(c.held || []).join(" / ") || "없음"}\n` +
     `담당자: ${Object.entries(c.owners || {}).map(([k, v]) => `${k}=${v}`).join(", ") || "없음"}\n` +
     `대표님 승인 필요: ${approvalText(c.approval_needed)}`;
-  card.append(title, body);
+  card.append(title, body,
+    replyButton(item, "결론 카드",
+      (c.decided || []).join(" / ") || "결론 카드"));
   return card;
 }
+
+// ------------------------------------------------------------------ 안건
+
+const AGENDA_STATUS = { waiting: "대기", active: "진행", done: "완료" };
+const AGENDA_NEXT = { waiting: "active", active: "done", done: "waiting" };
+
+function renderAgendas(agendas) {
+  lastAgendas = agendas;
+  if (selectedAgendaId &&
+      !agendas.some((a) => a.id === selectedAgendaId && a.status !== "done")) {
+    selectedAgendaId = null;
+  }
+  const list = $("#agenda-list");
+  list.innerHTML = "";
+  if (!agendas.length) {
+    const li = document.createElement("li");
+    li.className = "agenda-empty";
+    li.textContent = "등록된 안건이 없습니다. 아래에서 추가하세요.";
+    list.appendChild(li);
+  }
+  for (const agenda of agendas) {
+    const li = document.createElement("li");
+    li.className = "agenda-item" +
+      (agenda.id === selectedAgendaId ? " selected" : "");
+    const badge = document.createElement("span");
+    badge.className = `agenda-status ${agenda.status}`;
+    badge.textContent = AGENDA_STATUS[agenda.status] || agenda.status;
+    const title = document.createElement("span");
+    title.className = "agenda-title";
+    title.textContent = agenda.title;
+    const pick = document.createElement("button");
+    pick.type = "button";
+    pick.className = "tool agenda-pick";
+    pick.textContent = agenda.id === selectedAgendaId
+      ? "선택됨 ✓" : "이 안건으로 회의";
+    pick.disabled = agenda.status === "done";
+    pick.addEventListener("click", () => {
+      selectedAgendaId = agenda.id === selectedAgendaId ? null : agenda.id;
+      renderAgendas(lastAgendas);
+      if (selectedAgendaId) $("#input").focus();
+    });
+    const cycle = document.createElement("button");
+    cycle.type = "button";
+    cycle.className = "tool agenda-cycle";
+    cycle.textContent = `${AGENDA_STATUS[AGENDA_NEXT[agenda.status]]}으로`;
+    cycle.addEventListener("click", async () => {
+      try {
+        const data = await api("/api/chat/agenda/status", {
+          method: "POST",
+          body: JSON.stringify({ id: agenda.id,
+                                 status: AGENDA_NEXT[agenda.status] }),
+        });
+        renderAgendas(data.agendas || []);
+      } catch (err) { setStatus(err.message); }
+    });
+    li.append(badge, title, pick, cycle);
+    list.appendChild(li);
+  }
+  const selected = agendas.find((a) => a.id === selectedAgendaId);
+  const label = $("#agenda-selected");
+  label.hidden = !selected;
+  label.textContent = selected ? `선택한 안건: ${selected.title}` : "";
+}
+
+$("#agenda-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = $("#agenda-input");
+  const title = input.value.trim();
+  if (!title) return;
+  try {
+    const data = await api("/api/chat/agenda", {
+      method: "POST", body: JSON.stringify({ title }),
+    });
+    input.value = "";
+    renderAgendas(data.agendas || []);
+    setStatus("안건을 추가했어요.");
+  } catch (err) { setStatus(err.message); }
+});
