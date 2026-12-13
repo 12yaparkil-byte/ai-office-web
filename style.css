@@ -72,6 +72,13 @@ header h1 {
 #logout:hover { border-color: var(--lime); color: var(--lime); }
 
 #controls { padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+#controls-toggle-bar { display: flex; justify-content: flex-end; padding: 4px 12px 0; background: #fff; flex: none; }
+#controls-toggle {
+  border: 1px solid var(--line); background: #fff; border-radius: 999px;
+  padding: 4px 12px; font-size: 12px; cursor: pointer; color: var(--muted);
+  font-family: inherit; font-weight: 600;
+}
+#controls-toggle:hover { border-color: var(--lime-deep); color: var(--navy); }
 .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 3px 0; }
 .label { font-size: 12px; color: var(--muted); width: 34px; flex: none; font-weight: 600; }
 button.toggle, button.mode, button.pill, #extend-btn {

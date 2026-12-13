@@ -624,6 +624,20 @@ if (briefingPref === "1" || (briefingPref === null && window.matchMedia("(max-wi
   $("#briefing-arrow").textContent = "▸";
 }
 
+// 설정 패널(참가·방식·토론·상한·기록) 숨기기: 기본 보이기, 숨기면 선택 유지
+function setControlsHidden(hidden) {
+  $("#controls").hidden = hidden;
+  $("#controls-toggle").setAttribute("aria-expanded", String(!hidden));
+  $("#controls-toggle").firstChild.textContent = hidden ? "⚙️ 설정 보이기 " : "⚙️ 설정 숨기기 ";
+  $("#controls-arrow").textContent = hidden ? "▸" : "▾";
+}
+$("#controls-toggle").addEventListener("click", () => {
+  const hidden = !$("#controls").hidden;
+  setControlsHidden(hidden);
+  localStorage.setItem("ai-office-controls-hidden", hidden ? "1" : "");
+});
+if (localStorage.getItem("ai-office-controls-hidden") === "1") setControlsHidden(true);
+
 // ------------------------------------------------------------------ 기록 (저장·요약·비우기)
 
 function fmtTime(iso) {
