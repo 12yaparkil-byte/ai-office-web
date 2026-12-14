@@ -1,10 +1,10 @@
 "use strict";
 
 const CONFIG = window.AI_OFFICE_CONFIG;
-const NAMES = { web: "대표님", muse: "뮤즈", pickle: "피클", rok: "자비스", click: "클릭", butjjang: "붓짱", bird: "버드", gemini: "키링", claude: "Cue", gpt: "Instinct" };
-const AVATARS = { web: "👑", muse: "🟣", pickle: "🟢", rok: "🔵", click: "🟠", butjjang: "🌸", bird: "🐦", gemini: "🔑", claude: "🟠", gpt: "⚡" };
+const NAMES = { web: "대표님", muse: "뮤즈", pickle: "피클", rok: "자비스", click: "클릭", butjjang: "붓짱", bird: "Vooy", gemini: "키링", claude: "Cue", gpt: "Instinct" };
+const AVATARS = { web: "👑", muse: "🟣", pickle: "🟢", rok: "🔵", click: "🟠", butjjang: "🌸", bird: "🦋", gemini: "🔑", claude: "🟠", gpt: "⚡" };
 
-let sessionToken = sessionStorage.getItem("ai-office-session") || "";
+let sessionToken = localStorage.getItem("ai-office-session") || "";
 let mode = "meeting";           // "meeting" | "one-on-one"
 let oneOnOneTarget = null;
 let meetingTurns = Number(sessionStorage.getItem("ai-office-turns") || 12);
@@ -50,7 +50,7 @@ function showRoom(email) {
 
 function logout() {
   sessionToken = "";
-  sessionStorage.removeItem("ai-office-session");
+  localStorage.removeItem("ai-office-session");
   clearInterval(pollTimer);
   $("#room").hidden = true;
   $("#login-gate").hidden = false;
@@ -66,7 +66,7 @@ async function onGoogleCredential(response) {
     if (!resp.ok) throw new Error("허용되지 않은 계정이거나 로그인에 실패했습니다.");
     const data = await resp.json();
     sessionToken = data.session_token;
-    sessionStorage.setItem("ai-office-session", sessionToken);
+    localStorage.setItem("ai-office-session", sessionToken);
     showRoom(data.email);
   } catch (err) {
     $("#login-error").textContent = err.message;
@@ -297,7 +297,7 @@ function passBadge(source) {
 
 function highlightMentions(text) {
   const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return esc.replace(/@(뮤즈|피클|자비스|록비서|클릭|붓짱|버드|키링|제미나이|Cue|큐|클로드|Instinct|인스팅트|챗지피티|muse|pickle|rok|jarvis|click|butjjang|bird|gemini|keyring|claude|cue|gpt|chatgpt|instinct)\b/gi,
+  return esc.replace(/@(뮤즈|피클|자비스|록비서|클릭|붓짱|버드|Vooy|부이|키링|제미나이|Cue|큐|클로드|Instinct|인스팅트|챗지피티|muse|pickle|rok|jarvis|click|butjjang|bird|vooy|gemini|keyring|claude|cue|gpt|chatgpt|instinct)\b/gi,
     '<mark class="mention">@$1</mark>');
 }
 

@@ -2,7 +2,10 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AI 비서실">
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <title>AI 비서실</title>
@@ -118,6 +121,7 @@
       <button type="button" class="toggle claude on" data-agent="claude">Cue</button>
       <button type="button" class="toggle gemini on" data-agent="gemini">키링</button>
       <button type="button" class="toggle gpt on" data-agent="gpt">Instinct</button>
+      <button type="button" class="toggle bird on" data-agent="bird">Vooy</button>
     </div>
     <div class="row" aria-label="대화 방식">
       <span class="label">방식</span>
@@ -128,6 +132,7 @@
       <button type="button" class="mode one-on-one" data-agent="claude">Cue 1:1</button>
       <button type="button" class="mode one-on-one" data-agent="gemini">키링 1:1</button>
       <button type="button" class="mode one-on-one" data-agent="gpt">Instinct 1:1</button>
+      <button type="button" class="mode one-on-one" data-agent="bird">Vooy 1:1</button>
     </div>
     <div class="row" id="discussion-row" aria-label="회의 방식">
       <span class="label">토론</span>
@@ -176,6 +181,6 @@
   </footer>
 </div>
 
-<script src="app.js?v=20261214a"></script>
+<script src="app.js?v=20261214b"></script>
 </body>
 </html>
